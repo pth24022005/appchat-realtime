@@ -1,0 +1,104 @@
+services:
+    # --- 1. INFRASTRUCTURE ---
+    rabbitmq:
+        image: rabbitmq:3-management
+        container_name: system_rabbitmq
+        ports:
+            - "5672:5672"
+            - "15672:15672"
+        networks:
+            - app-network
+
+    # --- 2. BACKEND MICROSERVICES ---
+
+    auth-service:
+        build: ./backend/auth-service # <-- Thay đổi đường dẫn
+        container_name: auth_service
+        ports:
+            - "5001:5001"
+        environment:
+            - PORT=5001
+            - MONGO_URI=${MONGO_URI}
+            - JWT_SECRET=${JWT_SECRET}
+            - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+        volumes:
+            - ./backend/auth-service:/app # <-- Thay đổi đường dẫn volume
+            - /app/node_modules
+        command: npm run dev
+        depends_on:
+            - rabbitmq
+        networks:
+            - app-network
+
+    event-service:
+        build: ./backend/event-service # <-- Thay đổi đường dẫn
+        container_name: event_service
+        ports:
+            - "5002:5002"
+        environment:
+            - PORT=5002
+            - MONGO_URI=${MONGO_URI}
+            - JWT_SECRET=${JWT_SECRET}
+        volumes:
+            - ./backend/event-service:/app # <-- Thay đổi đường dẫn volume
+            - /app/node_modules
+        command: npm run dev
+        depends_on:
+            - rabbitmq
+        networks:
+            - app-network
+
+    chat-service:
+        build: ./backend/chat-service # <-- Thay đổi đường dẫn
+        container_name: chat_service
+        ports:
+            - "5003:5003"
+        environment:
+            - PORT=5003
+            - MONGO_URI=${MONGO_URI}
+            - JWT_SECRET=${JWT_SECRET}
+            - RABBIT_URL=${RABBIT_URL}
+        volumes:
+            - ./backend/chat-service:/app # <-- Thay đổi đường dẫn volume
+            - /app/node_modules
+        command: npm run dev
+        depends_on:
+            - rabbitmq
+        networks:
+            - app-network
+
+    gateway:
+        build: ./backend/api-gateway # <-- Thay đổi đường dẫn
+        container_name: api_gateway
+        ports:
+            - "8000:8000"
+        environment:
+            - PORT=8000
+            - AUTH_SERVICE_URL=http://auth-service:5001
+            - EVENT_SERVICE_URL=http://event-service:5002
+            - CHAT_SERVICE_URL=http://chat-service:5003
+        volumes:
+            - ./backend/api-gateway:/app # <-- Thay đổi đường dẫn volume
+            - /app/node_modules
+        command: npm run dev
+        depends_on:
+            - auth-service
+            - event-service
+            - chat-service
+        networks:
+            - app-network
+
+    # --- 3. FRONTEND ---
+    frontend:
+        build: ./frontend # <-- Đường dẫn mới cho Frontend
+        container_name: client_frontend
+        ports:
+            - "3000:80" # Chạy localhost:3000
+        volumes:
+            - ./frontend:/usr/share/nginx/html # Hot reload cho HTML/CSS/JS
+        networks:
+            - app-network
+
+networks:
+    app-network:
+        driver: bridge

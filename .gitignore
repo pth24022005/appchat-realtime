@@ -1,0 +1,31 @@
+# --- 1. Thư viện & Dependencies (NẶNG NHẤT) ---
+node_modules/
+*/node_modules/
+backend/*/node_modules/
+frontend/node_modules/
+package-lock.json
+yarn.lock
+
+# --- 2. Bảo mật & Môi trường (QUAN TRỌNG) ---
+.env
+.env.local
+.env.*.local
+*.pem
+
+# --- 3. Build & Cache (Rác sinh ra khi chạy) ---
+dist/
+build/
+coverage/
+.npm/
+*.log
+npm-debug.log*
+
+# --- 4. File hệ thống & IDE (Của riêng máy bạn) ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# --- 5. Dữ liệu Docker (Nếu bạn có map volume ra ngoài) ---
+mongo_data/
+mysql_data/
